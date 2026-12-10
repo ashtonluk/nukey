@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-VERSION="0.1.1"
-SHA256="2ec3fcb9bfb4a26962880afeae395dc3f73d2ec55934badf9e0ff95c27e89108"
+VERSION="0.1.2"
+SHA256="d113eb79c0965ea3bc737c3e7a30d484852fef54d941663fb559d9f41c6150e9"
 ARCHIVE="NuKey-${VERSION}-macos.zip"
 URL="https://github.com/ashtonluk/nukey/releases/download/v${VERSION}/${ARCHIVE}"
 INSTALL_DIR="${NUKEY_INSTALL_DIR:-$HOME/Applications}"
