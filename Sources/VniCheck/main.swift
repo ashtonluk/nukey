@@ -6,12 +6,29 @@ var failures = 0
 func check(_ keys: String, _ expected: String, file: String = #file, line: Int = #line) {
     let e = VniEngine()
     var out = ""
-    for k in keys { out = e.feed(k) }
+    // Mỗi phím cách nhau 1 giây để không bị coi là bấm lặp nhanh.
+    for (i, k) in keys.enumerated() { out = e.feed(k, at: Double(i)) }
     if out != expected {
         failures += 1
         print("FAIL \(keys): got \"\(out)\" expected \"\(expected)\"")
     }
 }
+
+// Phím dấu bấm lặp nhanh bị bỏ qua; bấm lại sau khoảng đủ dài vẫn bỏ dấu như cũ.
+func checkTimed(_ presses: [(Character, TimeInterval)], _ expected: String) {
+    let e = VniEngine()
+    var out = ""
+    for (k, t) in presses { out = e.feed(k, at: t) }
+    if out != expected {
+        failures += 1
+        print("FAIL timed: got \"\(out)\" expected \"\(expected)\"")
+    }
+}
+let vayPresses: [(Character, TimeInterval)] = [("v", 0), ("a", 0.1), ("6", 0.2), ("y", 0.3), ("5", 0.4)]
+checkTimed(vayPresses + [("5", 0.5)], "vậy")                      // "va6y55" gõ nhanh: 5 thừa bị bỏ qua
+checkTimed(vayPresses + [("5", 1.5)], "vây5")                     // bấm lại sau 1.1 giây: vẫn bỏ dấu, in 5
+checkTimed([("a", 0), ("1", 0.1), ("1", 0.2), ("1", 0.3)], "á")   // bấm 1 ba lần nhanh: giữ dấu sắc
+checkTimed([("a", 0), ("1", 0.1), ("1", 1.0)], "a1")              // hai lần cách nhau 0.9 giây: vẫn bỏ dấu
 
 // Dấu thanh
 check("a1", "á"); check("a2", "à"); check("a3", "ả"); check("a4", "ã"); check("a5", "ạ")

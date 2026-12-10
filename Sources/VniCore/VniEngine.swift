@@ -26,6 +26,11 @@ public final class VniEngine {
     private var raw = ""
     /// true khi từ hiện tại không phải âm tiết tiếng Việt: giữ nguyên phím gõ cho tới hết từ.
     private var rawMode = false
+    /// Thời điểm bấm phím dấu (1–5) gần nhất, tính bằng giây theo đồng hồ hệ thống.
+    private var lastToneKeyTime: TimeInterval = -.infinity
+    /// Bấm lại đúng phím dấu đang có trong khoảng này (giây) được coi là dội phím hoặc gõ thừa:
+    /// bỏ qua, không bỏ dấu và không in số ra.
+    public static var toneRepeatWindow: TimeInterval = 0.3
     /// Chuỗi đang hiển thị của từ hiện tại.
     public private(set) var current: String = ""
     public var inputMethod: InputMethod = .vni {
@@ -57,8 +62,15 @@ public final class VniEngine {
 
     /// Nạp một ký tự gõ vào. Trả về chuỗi hiển thị mới của từ.
     /// Ký tự không phải chữ/số kết thúc từ: trả về chuỗi rỗng.
+    /// `time` là thời điểm bấm phím (giây); bỏ trống thì dùng đồng hồ hệ thống.
     @discardableResult
-    public func feed(_ c: Character) -> String {
+    public func feed(_ c: Character, at time: TimeInterval? = nil) -> String {
+        let now = time ?? ProcessInfo.processInfo.systemUptime
+        if inputMethod == .vni, c.isASCII, let d = c.wholeNumberValue, (1...5).contains(d) {
+            let isRepeat = tone == d && now - lastToneKeyTime < Self.toneRepeatWindow
+            lastToneKeyTime = now
+            if isRepeat { return current }
+        }
         let isWordKey = c.isASCII && (c.isLetter || c.wholeNumberValue != nil)
         if isWordKey {
             raw.append(c)

@@ -2,6 +2,14 @@
 
 Mọi thay đổi đáng chú ý của NuKey được ghi lại tại đây.
 
+## 0.1.2 — 11/12/2026
+
+### Sửa lỗi
+
+- Gõ nhanh `va6y55` không còn ra `vây5`: bấm lại đúng phím dấu trong vòng 0.3 giây được bỏ qua, không bỏ dấu và không in số.
+- Chữ và phím xóa do NuKey chèn vào được gửi qua proxy của event tap, không đi vòng lại chính tap, nên ít bị chậm và ít bị macOS tắt vì timeout hơn.
+- Chữ tiếng Việt chèn vào được đánh dấu không gộp với sự kiện khác (`kCGEventFlagMaskNonCoalesced`), giảm khả năng mất chữ khi gõ nhanh.
+
 ## 0.1.1 — 15/11/2026
 
 ### Sửa lỗi

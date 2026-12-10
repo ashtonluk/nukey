@@ -9,6 +9,9 @@ final class InputTap {
     private let engine = VniEngine()
     private let store: ReplacementStore
     private var port: CFMachPort?
+    /// Proxy của callback hiện tại. Gửi sự kiện qua proxy để nó đi xuống từ tap này,
+    /// không quay lại chính tap và không tốn thêm một lượt callback.
+    private var proxy: CGEventTapProxy?
     private var shortcutDetector = ModifierShortcutDetector()
 
     var vniEnabled: () -> Bool = { true }
@@ -33,8 +36,9 @@ final class InputTap {
             place: .headInsertEventTap,
             options: .defaultTap,
             eventsOfInterest: mask,
-            callback: { _, type, event, refcon in
+            callback: { proxy, type, event, refcon in
                 let me = Unmanaged<InputTap>.fromOpaque(refcon!).takeUnretainedValue()
+                me.proxy = proxy
                 return me.handle(type: type, event: event)
             },
             userInfo: Unmanaged.passUnretained(self).toOpaque()
@@ -161,11 +165,20 @@ final class InputTap {
         postText(text)
     }
 
+    /// Gửi sự kiện qua proxy của callback. Khi không có proxy thì gửi qua session tap như cũ.
+    private func post(_ e: CGEvent) {
+        if let proxy {
+            e.tapPostEvent(proxy)
+        } else {
+            e.post(tap: .cgSessionEventTap)
+        }
+    }
+
     private func postKey(_ code: CGKeyCode) {
         for down in [true, false] {
             guard let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down) else { continue }
             e.setIntegerValueField(.eventSourceUserData, value: nuKeyMarker)
-            e.post(tap: .cgSessionEventTap)
+            post(e)
         }
     }
 
@@ -175,8 +188,10 @@ final class InputTap {
         for down in [true, false] {
             guard let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { continue }
             e.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            // Không để hệ thống gộp chữ chèn vào với sự kiện gần nhau (OpenKey làm như vậy để gõ nhanh không mất chữ).
+            e.flags = e.flags.union(.maskNonCoalesced)
             e.setIntegerValueField(.eventSourceUserData, value: nuKeyMarker)
-            e.post(tap: .cgSessionEventTap)
+            post(e)
         }
     }
 }
